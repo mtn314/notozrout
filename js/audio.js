@@ -60,9 +60,26 @@ export function playSeq(seq, { bpm = 100, onNote, onEnd, g = 0.7 } = {}) {
 // ---- Předčítání zadání českým hlasem, pokud ho zařízení má ----
 let voice = null;
 const syn = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
-const pick = () => { voice = syn?.getVoices().find(v => /^cs/i.test(v.lang)) || null; };
+let known = 0; // kolik hlasů zařízení ohlásilo (některé telefony je dodají až po chvíli)
+const pick = () => { const vs = syn?.getVoices() || []; known = vs.length; voice = vs.find(v => /^(cs|ces|cze)([-_]|$)/i.test(v.lang)) || null; };
 pick(); syn?.addEventListener?.('voiceschanged', pick);
 export const canSay = () => !!voice;
+export const hasSpeech = !!syn;
+/** Přečtení na ťuknutí. Bez českého hlasu poradí, místo aby mlčelo nebo četlo cizím přízvukem. */
+export function read(text) {
+  pick(); stopSeq();
+  if (voice) return say(text);
+  if (known) return noVoice();
+  syn.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'cs-CZ'; u.rate = 0.92; u.volume = vol.v;
+  u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) noVoice(); }; syn.speak(u);
+}
+const noVoice = () => toast('Zařízení nemá český hlas. Rodič ho přidá v nastavení Androidu: Převod textu na řeč, modul Google, čeština.', 7000);
+export function toast(text, ms = 2500) {
+  document.querySelector('.toast')?.remove();
+  const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status');
+  d.textContent = text;
+  document.body.append(d); setTimeout(() => d.remove(), ms);
+}
 export const hush = () => syn?.cancel();
 export function say(text, done) {
   if (!voice || !text) return done?.();

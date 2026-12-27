@@ -21,17 +21,17 @@ export function play(root, { plan, award: [aT, aL], title, onEnd, onQuit }) {
   root.innerHTML = `<section class="play" style="--c:${plan[0].topic.color}">
     <header class="bar"><button class="round" data-a="quit" aria-label="Konec hry">${ico.close}</button>
       <div class="belly" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="${total}">${Array.from({ length: total }, () => '<i></i>').join('')}</div>
-      <button class="round say" data-a="say" aria-label="Přečíst zadání nahlas">${ico.say}</button></header>
-    <div class="stage"><aside class="buddy"><div class="bubble" aria-live="polite" hidden></div><div class="monster"></div></aside><main class="card"><h2></h2><div class="visual"></div></main></div>
+      <button class="cta small say" data-a="say">${ico.say} Přečíst</button></header>
+    <div class="stage"><aside class="buddy"><div class="bubble" aria-live="polite" hidden></div><div class="monster"></div></aside><main class="card"><h2 data-a="say"></h2><div class="visual"></div></main></div>
     <div class="answers"></div></section>`;
   const el = { bar: $('.belly', root), h: $('h2', root), v: $('.visual', root), a: $('.answers', root), m: $('.monster', root), b: $('.bubble', root), card: $('.card', root), sec: $('.play', root) };
-  $('.say', root).hidden = !A.canSay();
+  $('.say', root).hidden = !A.hasSpeech;
   let q, tries, helped;
 
   const mood = (m, back) => { clearTimeout(moodT); el.m.innerHTML = mascot(S.worn, m); if (back) moodT = setTimeout(() => !dead && (el.m.innerHTML = mascot(S.worn)), back); };
   const bubble = t => { el.b.hidden = !t; el.b.textContent = t || ''; if (t) { el.b.classList.remove('pop'); void el.b.offsetWidth; el.b.classList.add('pop'); } };
   const speak = t => S.say && A.say(t);
-  root.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'quit') { quit(); onQuit(); } if (a === 'say') A.say(q.say || q.ask); };
+  root.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'quit') { quit(); onQuit(); } if (a === 'say' && A.hasSpeech) { q.heard = true; A.read(q.say || q.ask); } };
 
   function feed(from) { // nota odletí Notožroutovi do pusy
     const g = document.createElement('div'); g.className = 'food'; g.innerHTML = glyph(pickOne(['q', 'e', 'h']));

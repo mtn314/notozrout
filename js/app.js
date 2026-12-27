@@ -38,7 +38,7 @@ const screens = {
     const h = root.querySelector('[data-hold]'); let t;
     const off = () => { clearTimeout(t); h.classList.remove('holding'); };
     h.onpointerdown = () => { h.classList.add('holding'); t = setTimeout(() => { deep(); go('parents'); }, 1200); }; h.onpointerup = h.onpointerleave = h.onpointercancel = off; h.oncontextmenu = e => e.preventDefault();
-    h.onclick = e => { if (e.detail === 0) { deep(); go('parents'); } };
+    h.onclick = e => { if (e.detail === 0) { deep(); go('parents'); } else A.toast('Pro rodiče: tlačítko chvíli podržte.'); };
   },
 
   topic(t) {
@@ -50,11 +50,11 @@ const screens = {
 
   learn(t, i = 0) {
     const L = t.learn[i], last = i === t.learn.length - 1;
-    root.innerHTML = `<section class="learnview" style="--c:${t.color}"><header class="bar"><button class="round" data-a="back" aria-label="Zpět">${ico.back}</button><div class="belly">${t.learn.map((_, k) => `<i class="${k <= i ? 'ok' : ''}"></i>`).join('')}</div>${A.canSay() ? `<button class="round" data-a="say" aria-label="Přečíst nahlas">${ico.say}</button>` : ''}</header>
-      <main class="card"><div class="visual">${L.v()}</div><p>${L.t}</p></main>
+    root.innerHTML = `<section class="learnview" style="--c:${t.color}"><header class="bar"><button class="round" data-a="back" aria-label="Zpět">${ico.back}</button><div class="belly">${t.learn.map((_, k) => `<i class="${k <= i ? 'ok' : ''}"></i>`).join('')}</div>${A.hasSpeech ? `<button class="cta small" data-a="say">${ico.say} Přečíst</button>` : ''}</header>
+      <main class="card"><div class="visual">${L.v()}</div><p data-a="say">${L.t}</p></main>
       <footer>${i ? `<button class="round light" data-a="prev" aria-label="Předchozí">${ico.back}</button>` : '<span></span>'}${L.p ? `<button class="cta alt" data-a="play">${ico.play} Přehrát</button>` : ''}<button class="cta" data-a="next">${last ? 'Jdu hrát' : 'Dál'} ${ico.next}</button></footer></section>`;
     if (S.say) A.say(L.t);
-    act({ back: () => go('topic', t), prev: () => go('learn', t, i - 1), next: () => last ? start(t, levelNow(t)) : go('learn', t, i + 1), say: () => A.say(L.t), play: () => { A.hush(); A.playSeq(L.p, { bpm: 96 }); } });
+    act({ back: () => go('topic', t), prev: () => go('learn', t, i - 1), next: () => last ? start(t, levelNow(t)) : go('learn', t, i + 1), say: () => A.hasSpeech && A.read(L.t), play: () => { A.hush(); A.playSeq(L.p, { bpm: 96 }); } });
   },
 
   result(r, again, t, lv) {
@@ -81,7 +81,7 @@ const screens = {
       <div class="panel"><h2>Co se teď učí</h2><p>Vypnutá témata zmizí z domovské obrazovky i z tlačítka Nakrmit.</p>${TOPICS.map(t => `<label class="sw"><span>${t.name}</span><input type="checkbox" data-t="${t.id}" ${S.off.includes(t.id) ? '' : 'checked'}></label>`).join('')}</div>
       <div class="panel"><h2>Co procvičit</h2>${hard.length ? `<ul>${hard.map(h => `<li><b>${h.l}</b><span>${h.t}</span></li>`).join('')}</ul>` : '<p>Až bude odehráno víc kol, uvidíte tu, co dělá potíže.</p>'}<p>Odehraná kola: ${S.plays}</p></div>
       <div class="panel"><h2>Zvuk</h2><label class="sw"><span>Hlasitost</span><input type="range" min="0.1" max="1" step="0.1" value="${S.vol}" data-vol></label>
-      <label class="sw"><span>Předčítat zadání</span><input type="checkbox" data-say ${S.say ? 'checked' : ''} ${A.canSay() ? '' : 'disabled'}></label>${A.canSay() ? '' : '<p>V zařízení není český hlas. Přidáte ho v nastavení Androidu, v převodu textu na řeč.</p>'}
+      <label class="sw"><span>Předčítat zadání</span><input type="checkbox" data-say ${S.say ? 'checked' : ''} ${A.canSay() ? '' : 'disabled'}></label>${A.canSay() ? '' : '<p>V zařízení není český hlas. Přidáte ho v nastavení Androidu: Převod textu na řeč, modul Google, čeština. Pak aplikaci zavřete a otevřete.</p>'}
       <h2>Data</h2><p>Postup je uložený jen v tomto zařízení.</p><button class="cta danger" data-a="wipe">Smazat postup</button></div></div></section>`;
     act({ home, wipe: b => { if (b.dataset.sure) { if (Date.now() - b.dataset.sure < 1000) return; // dvojklik nestačí
       reset(); A.vol.v = S.vol; home(); } else { b.dataset.sure = Date.now(); b.textContent = 'Opravdu smazat všechny hvězdy?'; } } });
