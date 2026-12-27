@@ -89,5 +89,11 @@ const screens = {
   },
 };
 go('home');
+// Celá obrazovka na šířku se zapíná až ťuknutím. V manifestu být nesmí: Xiaomi pak aplikaci z plochy nespustí.
+const installed = matchMedia('(display-mode: standalone)');
+document.addEventListener('click', () => {
+  if (!installed.matches || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* jde to i bez toho */ });
+}, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { A.stopSeq(); A.hush(); } });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('sw'))) navigator.serviceWorker.register('sw.js');
