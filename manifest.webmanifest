@@ -1,0 +1,2 @@
+{ "name": "Notožrout", "short_name": "Notožrout", "description": "Hravá hudební nauka pro 1. ročník ZUŠ", "lang": "cs", "start_url": "./", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape", "background_color": "#1C2A6B", "theme_color": "#1C2A6B",
+  "icons": [ { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }
