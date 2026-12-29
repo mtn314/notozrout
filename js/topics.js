@@ -1,7 +1,7 @@
 // Obsah: vysvětlivky a generátory otázek podle ŠVP (hudební nauka, 1. ročník).
 // Otázka: { kind, key, ask, say, visual, options|expect|rhythm|song, answer, hint, play }
 import { LETTERS, letter, midi, noteName, place, DUR, beatsText, SCALES, scaleNotes, triad, SONGS, beam } from './music.js';
-import { staff, glyph, accGlyph, instrument, INSTR } from './draw.js';
+import { staff, keysPic, glyph, accGlyph, instrument, INSTR } from './draw.js';
 
 export const rnd = n => Math.floor(Math.random() * n);
 export const pickOne = a => a[rnd(a.length)];
@@ -24,7 +24,7 @@ function noteQ(lv, ctx = plain) {
   const hint = `Tahle nota leží ${place(s)}.`, key = 'n' + s, label = noteName(s).toUpperCase();
   if (Math.random() < 0.5) return {
     kind: 'piano', key, ask: 'Zahraj tuhle notu', visual, expect: [[midi(s)]], hint, reveal: `Je to ${label}.`,
-    keys: lv < 2 ? [60, 72] : lv === 2 ? [60, 79] : [55, 84], labels: lv < 2 ? 'all' : 'c', label,
+    keys: lv < 2 ? [60, 72] : lv === 2 ? [60, 79] : [55, 84], labels: 'all', label, shown: s,
   };
   const ls = lv === 0 ? LETTERS.slice(0, 5) : LETTERS;
   return { kind: 'choice', key, ask: 'Jak se jmenuje tahle nota?', visual, options: ls.map(l => opt(l, word(l))), answer: letter(s), hint, reveal: `Je to ${label}.`, play: [{ m: midi(s), b: 1.5 }], row: true, playAfter: true, label };
@@ -106,7 +106,7 @@ function accQ(lv, ctx = plain) {
     return { kind: 'choice', key, label: ACN[a], ask: `Co udělá ${ACN[a]}?`, visual: big(accGlyph(a)), options: all.map(x => opt(x, word({ 1: 'zvýší notu', '-1': 'sníží notu', 0: 'zruší posuvku' }[x]))), answer: a, hint: { 1: 'Křížek posouvá doprava.', '-1': 'Béčko posouvá doleva.', 0: 'Po odrážce hraješ zase bílou klávesu.' }[a], reveal: `${Cap(ACN[a])} ${ACT[a]}.`, play: { 1: [{ m: 65, b: 1 }, { m: 66, b: 1.5 }], '-1': [{ m: 71, b: 1 }, { m: 70, b: 1.5 }], 0: [{ m: 66, b: 1 }, { m: 65, b: 1.5 }] }[a], playAfter: true };
   }
   const [s, a] = ctx.pick('posuvky', ACC_SETS[lv === 1 ? 0 : 1], x => `a${x[0]}_${x[1]}`), nm = noteName(s, a), key = `a${s}_${a}`;
-  if (mode === 4) return { kind: 'piano', key: 'p0', label: 'odrážka', ask: 'Zahraj obě noty za sebou', visual: staff([N(s, 'h', { acc: a }), N(s, 'h', { acc: 0, showAcc: true })], { spread: 1.5 }), expect: [[midi(s, a)], [midi(s)]], keys: [60, 72], labels: 'all', hint: `První je ${nm}. Odrážka posuvku zruší, druhá je obyčejné ${noteName(s)}.`, reveal: `Nejdřív ${nm}, potom ${noteName(s)}.` };
+  if (mode === 4) return { kind: 'piano', key: 'p0', label: 'odrážka', ask: 'Zahraj obě noty za sebou', visual: staff([N(s, 'h', { acc: a }), N(s, 'h', { acc: 0, showAcc: true })], { spread: 1.5 }), expect: [[midi(s, a)], [midi(s)]], keys: [60, 72], labels: 'all', hint: `První je ${nm}. Odrážka ho pak zruší.`, reveal: `Nejdřív ${nm}, potom ${noteName(s)}.` };
   const visual = staff([N(s, 'w', { acc: a, cls: 'hl' })], { spread: 1.3 });
   if (mode === 2) return { kind: 'piano', key, label: nm, ask: 'Zahraj tuhle notu', visual, expect: [[midi(s, a)]], keys: [60, 72], labels: 'all', hint: `Najdi ${letter(s)} a posuň se o klávesu ${a > 0 ? 'doprava' : 'doleva'}.`, reveal: `Je to ${nm}.` };
   const wrong = [noteName(s), ...others(ACC_SETS[1].map(x => noteName(...x)), nm, 2)];
@@ -196,6 +196,8 @@ export const TOPICS = [
       { t: 'Na začátku stojí houslový klíč. Obtáčí druhou linku, kde bydlí nota G.', v: () => staff([N(4, 'w', { cls: 'hl', label: 'g' })]), p: [{ m: 67, b: 2 }] },
       { t: 'Když noty stoupají nahoru, tóny jsou vyšší. Pořadí je C, D, E, F, G, A, H a zase C.', v: () => staff(range(0, 7).map(s => N(s, 'q', { label: noteName(s) }))), p: range(0, 7).map(s => ({ m: midi(s), b: 0.7 })) },
       { t: 'Nota C má vlastní pomocnou linku pod osnovou.', v: () => staff([N(0, 'w', { cls: 'hl', label: 'c' })]), p: [{ m: 60, b: 2 }] },
+      { t: 'Každá nota má svou klávesu. Tahle je C, úplně vlevo.', v: () => staff([N(0, 'w', { cls: 'hl' })]) + keysPic(0), p: [{ m: 60, b: 2 }] },
+      { t: 'Čím výš je nota na osnově, tím víc vpravo je její klávesa. Tohle je G.', v: () => staff([N(4, 'w', { cls: 'hl' })]) + keysPic(4), p: [{ m: 67, b: 2 }] },
     ] },
   { id: 'delky', name: 'Délky not', color: '#E8472B', icon: () => glyph('h') + glyph('q') + glyph('e'), levels: ['Tři noty', 'S osminou', 'S tečkou'], make: lenQ,
     learn: [

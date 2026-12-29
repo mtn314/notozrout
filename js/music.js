@@ -1,5 +1,13 @@
 // Hudební základ bez závislosti na prohlížeči, aby se dal testovat v Node.
 // "step" je diatonický stupeň: c1 = 0, d1 = 1 … c2 = 7. Midi c1 = 60.
+/** Co říct po špatné klávese: co zaznělo a kterým směrem hledat. */
+export function keyHint(pressed, wanted) {
+  const nm = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'H' }[pressed % 12], dir = wanted > pressed ? 'vpravo' : 'vlevo';
+  if (!nm) return `To byla černá. Zkus to víc ${dir}.`;
+  return pressed % 12 === wanted % 12 ? `Hledej jiné ${nm}, víc ${dir}.` : `To bylo ${nm}. Zkus to víc ${dir}.`;
+}
+/** Bílá klávesa → stupeň na osnově (c1 = 0), černá → null. */
+export const stepOf = m => { const i = [0, 2, 4, 5, 7, 9, 11].indexOf(m % 12); return i < 0 ? null : i + 7 * (Math.floor(m / 12) - 5); };
 export const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'H'];
 const SEMI = [0, 2, 4, 5, 7, 9, 11];
 const mod = (n, m) => ((n % m) + m) % m;

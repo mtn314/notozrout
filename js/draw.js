@@ -43,6 +43,9 @@ export const ACC = {
 const yOf = s => 40 - (s - 2) * 5;
 const ADV = { w: 46, 'h.': 44, h: 38, 'q.': 36, q: 30, e: 24 };
 
+/** Obrázek klaviatury c1–c2 s názvy; hl = pořadí zvýrazněné bílé klávesy. */
+export const keysPic = hl => `<svg class="keysvg" viewBox="0 0 210 66" aria-hidden="true">${['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'].map((n, i) => `<rect x="${i * 26 + 1}" y="1" width="25" height="64" rx="3" fill="${i === hl ? '#FFC62E' : '#fff'}" stroke="#17213F" stroke-width="1.5"/><text x="${i * 26 + 13.5}" y="58">${n}</text>`).join('')}${[1, 2, 4, 5, 6].map(i => `<rect x="${i * 26 - 7}" y="1" width="15" height="38" rx="2" fill="#17213F"/>`).join('')}</svg>`;
+
 /** Osnova. items: note {t,s,d,acc,cls,b,id,ext} | rest | bar | end | gap | time {n} | rep */
 export function staff(items, o = {}) {
   const single = o.single, X = [];

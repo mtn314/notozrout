@@ -1,5 +1,5 @@
 import { S, record, pickWeighted, award } from './store.js';
-import { midi, DUR, starsFor, gradeRhythm } from './music.js';
+import { midi, DUR, starsFor, gradeRhythm, keyHint, stepOf } from './music.js';
 import { staff, glyph, mascot, ico, instrument } from './draw.js';
 import { piano } from './piano.js';
 import * as A from './audio.js';
@@ -61,10 +61,10 @@ export function play(root, { plan, award: [aT, aL], title, onEnd, onQuit }) {
     const b = document.createElement('button'); b.className = 'cta go'; b.innerHTML = `Dál ${ico.next}`; b.onclick = next;
     el.card.append(b);
   }
-  function missed(btn) {
+  function missed(btn, text) {
     tries++; A.sfx.bad(); mood('oops', 1100);
     if (btn) { btn.classList.add('no'); }
-    const t = tries === 1 ? q.hint : tries === 2 ? q.hint : q.reveal; bubble(t || pickOne(RETRY)); speak(t || '');
+    const t = text || (tries <= 2 ? q.hint : q.reveal); bubble(t || pickOne(RETRY)); speak(t || '');
   }
 
   function next() {
@@ -109,13 +109,18 @@ export function play(root, { plan, award: [aT, aL], title, onEnd, onQuit }) {
   // --- hraní na klaviaturu ---
   function keysQ() {
     let i = 0, miss = 0, held = [];
-    const wrong = m => { P.mark(m, 'no', 350); miss++; missed(); if (miss >= 2) P.mark(q.expect[i][0], 'tip'); };
+    // 1. chyba: co zaznělo a kam se posunout. 2. chyba: správná klávesa svítí a ostatní nehrají, aby nešlo jen zkoušet všechno.
+    const wrong = m => {
+      const want = q.expect[i][0]; P.mark(m, 'no', 350); miss++;
+      if (miss === 1) { missed(null, stepOf(want) == null ? q.hint : keyHint(m, want)); if (q.shown != null && stepOf(m) != null) el.v.innerHTML = staff([{ t: 'note', s: q.shown, d: 'w', cls: 'hl' }, { t: 'note', s: stepOf(m), d: 'w', cls: 'played' }], { spread: 1.5 }) + '<p class="legend"><b class="hl">hledáš tuhle</b><b class="played">zahráno</b></p>'; }
+      else { missed(null, (q.shown != null ? q.reveal + ' ' : '') + 'Zmáčkni klávesu, která svítí.'); show(); P.mark(want, 'tip'); P.lock(q.finale ? q.expect.slice(i).map(e => e[0]) : [want]); }
+    };
     const show = () => { el.v.innerHTML = typeof q.visual === 'function' ? q.visual(i) : q.visual; };
     show(); el.card.classList.remove('short'); el.v.classList.remove('none');
     const P = piano(el.a, q.keys, q.labels, m => {
       if (q.over) return;
       if (m === q.expect[i][0]) {
-        P.clear('tip'); P.mark(m, 'yes', 500); i++; miss = 0;
+        P.clear('tip'); P.lock(null); P.mark(m, 'yes', 500); i++; miss = 0; if (q.shown != null) show();
         while (i < q.expect.length && held.includes(q.expect[i][0])) { held = held.filter(x => x !== q.expect[i][0]); P.mark(q.expect[i][0], 'yes', 500); i++; }
         if (typeof q.visual === 'function') show();
         if (i === q.expect.length) { if (q.finale) later(() => q.finale.forEach(x => A.tone(x, 0, 1.2, 0.5)), 350); solved({ wait: q.finale ? 1900 : 0, first: tries <= (q.expect.length >= 8 ? 1 : 0) }); }
@@ -186,9 +191,9 @@ export function play(root, { plan, award: [aT, aL], title, onEnd, onQuit }) {
     const P = piano(el.a, [60, 72], 'all', m => {
       if (q.over) return;
       if (m === midi(all[i].s)) {
-        P.clear('tip'); P.mark(m, 'yes', 250); i++; miss = 0; bubble(''); show();
+        P.clear('tip'); P.lock(null); P.mark(m, 'yes', 250); i++; miss = 0; bubble(''); show();
         if (i === all.length) { q.ratio = bad <= 2 ? 1 : bad <= 7 ? 0.7 : 0.4; q.over = true; record('pisnicky', q.key, bad <= 2, q.label); results.push(bad <= 2); dots(); feed(); bubble('To byla celá písnička!'); later(finish, 2200); }
-      } else { P.mark(m, 'no', 300); bad++; miss++; if (miss === 1) bubble('Podívej se na barevnou notu.'); if (miss >= 2) P.mark(midi(all[i].s), 'tip'); }
+      } else { P.mark(m, 'no', 300); bad++; miss++; const want = midi(all[i].s); if (miss === 1) bubble(keyHint(m, want)); else { bubble('Zmáčkni klávesu, která svítí.'); P.mark(want, 'tip'); P.lock([want]); } }
     });
   }
   const beamCopy = b => { const c = b.map(n => ({ ...n })); let p = 0; c.forEach((n, i) => { const x = c[i + 1]; if (n.d === 'e' && !n.b && p % 1 === 0 && x?.d === 'e') n.b = x.b = 'g' + n.bar + '_' + i + '_' + Math.random(); p += DUR[n.d].beats; }); return c; };
